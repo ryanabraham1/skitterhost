@@ -1,0 +1,1 @@
+{ "name": "skitterhost", "version": "1.0.0", "type": "module", "private": true, "scripts": { "balance": "node tools/balance.js", "start": "npx http-server -c-1 ." } }
