@@ -1,4 +1,4 @@
-// WebGL2 renderer: lit ground with living water and cloud shadows, instanced bugs, bloom and macro-lens blur.
+// WebGL2 renderer: lit ground with living water and cloud shadows, instanced soldiers, bloom and macro-lens blur.
 import { buildAtlas, paintGround, paintWater, FRAMES, extent, seasonOf } from './art.js';
 import { W, H } from './data.js';
 const F = 13, MAX = 26000;
@@ -59,7 +59,7 @@ export class Renderer {
   part(p) { if (this.parts.length < 5000) this.parts.push({ vx: 0, vy: 0, z: 0, vz: 0, t: 0, T: 1, s: 3, s1: 0, rot: 0, vr: 0, col: [1, 1, 1], a: 1, add: 0, id: 'dot', ...p }); }
   burst(n, x, y, sp, p) { for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, v = sp * (.3 + Math.random()); this.part({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vz: 30 + Math.random() * 50, ...p, T: (p.T || .5) * (.6 + Math.random() * .8) }); } }
   onEvent(e) {
-    const goo = e.team ? [.27, .31, .36] : [.62, .29, .19];
+    const goo = e.team ? [.42, .4, .37] : [.5, .44, .38];
     switch (e.k) {
       case 'die': { this.burst(e.r > 20 ? 90 : 4, e.x, e.y, e.r > 20 ? 170 : 38, { col: goo, s: e.r > 20 ? 6 : 2, T: .55 }); if (this.decals.length > 3500) this.decals.splice(0, 300); this.decals.push({ id: 'splat' + (Math.random() * 4 | 0), x: e.x, y: e.y, s: e.r * 1.5, a: Math.random() * 6, c: goo, al: .24 }); this.decals.push({ id: e.t + e.team + '0', x: e.x, y: e.y, s: e.r * extent(e.t) / 10, a: e.a + 2 + Math.random() * 2, c: [.75, .75, .75], al: .34 }); if (e.r > 20) this.shake = 14; break; }
       case 'hit': if (Math.random() < .35) this.part({ x: e.x, y: e.y, id: 'soft', s: 6, s1: 2, T: .12, col: [1, 1, 1], a: .45, add: .4 }); break;
@@ -83,11 +83,11 @@ export class Renderer {
     const hx = innerWidth / 2 / C.z + 70, hy = innerHeight / 2 / C.z + 70, vis = (x, y) => Math.abs(x - C.x) < hx && Math.abs(y - C.y) < hy;
     if (sim) for (const u of sim.units) if (!u.dead && u.aura) this.spr('ring', L(u.px, u.x), L(u.py, u.y), u.aura * (.9 + .12 * ((T * 1.4) % 1)), 0, 1, 1, 1, .16 * (1 - (T * 1.4) % 1), 1);
     for (const u of list) { if (u.dead) continue; const x = sim ? L(u.px, u.x) : u.x, y = sim ? L(u.py, u.y) : u.y; if (!vis(x, y)) continue; const fly = u.b.fly, h = fly ? 15 + (u.b.boss ? 14 : 0) : u.r * .28; this.spr('shadow', x + h, y + h * .85, u.r * (fly ? 1.15 : 1.42), 0, .2, .18, .16, (fly ? .2 : .36) * (u.al || 1)); }
-    const draw = u => { const x0 = sim ? L(u.px, u.x) : u.x, y0 = sim ? L(u.py, u.y) : u.y; if (!vis(x0, y0)) return; let a = u.a; if (sim) { let q = u.a - u.pa; if (q > 3.14) q -= 6.283; if (q < -3.14) q += 6.283; a = u.pa + q * alpha; } const lg = sim && u.lunge > 0 ? u.lunge * u.r * .45 : 0, x = x0 + Math.cos(a) * lg, y = y0 + Math.sin(a) * lg - (u.b.fly ? 4 + Math.sin(T * 5 + u.id) * 1.6 : 0);
-      const f = u.b.fly ? (T * 26 + u.id) % FRAMES | 0 : ((u.step || 0) + (sim ? 0 : Math.sin(T * 1.5 + u.id) * .4 + 1)) % FRAMES | 0; let r = 1, g = 1, b = 1; if (sim) { if (u.slow > 0) { r = .72; g = .86; b = 1.15; } if (u.poison > 0) { r *= .8; b *= .7; } if (u.hit > .3) { r = 1.35; g = 1.35; b = 1.35; } } this.spr(u.t + u.team + f, x, y, u.r * extent(u.t) / 10 * 1.08, a, r, g, b, u.al || 1);
-      if (sim && u.slow > 0 && u.slowAmt < .56 && !u.b.boss) this.spr('web', x, y, u.r * 1.5, u.id, 1, 1, 1, .5); if (u.t === 'firefly') this.spr('soft', x, y, 26 + Math.sin(T * 4 + u.id) * 5, 0, 1, .96, .84, .1, .5); if (sim && u.glow > 0) this.spr('soft', x, y, u.r * 2, 0, 1, .96, .84, .25, .5); };
+    const draw = u => { const x0 = sim ? L(u.px, u.x) : u.x, y0 = sim ? L(u.py, u.y) : u.y; if (!vis(x0, y0)) return; let a = u.a; if (sim) { let q = u.a - u.pa; if (q > 3.14) q -= 6.283; if (q < -3.14) q += 6.283; a = u.pa + q * alpha; } const lg = sim && u.lunge > 0 ? u.lunge * u.r * .45 : 0, x = x0 + Math.cos(a) * lg, y = y0 + Math.sin(a) * lg - (u.b.fly ? 4 + Math.sin(T * 2 + u.id) * 1.6 : 0);
+      const f = u.b.fly ? (T * 9 + u.id) % FRAMES | 0 : ((u.step || 0) + (sim ? 0 : Math.sin(T * 1.5 + u.id) * .4 + 1)) % FRAMES | 0; let r = 1, g = 1, b = 1; if (sim) { if (u.slow > 0) { r = .72; g = .86; b = 1.15; } if (u.poison > 0) { r *= .8; b *= .7; } if (u.hit > .3) { r = 1.35; g = 1.35; b = 1.35; } } this.spr(u.t + u.team + f, x, y, u.r * extent(u.t) / 10 * 1.08, a, r, g, b, u.al || 1);
+      if (sim && u.slow > 0 && u.slowAmt < .56 && !u.b.boss) this.spr('web', x, y, u.r * 1.5, u.id, 1, 1, 1, .5); if (sim && u.glow > 0) this.spr('soft', x, y, u.r * 2, 0, 1, .96, .84, .25, .5); };
     for (const u of list) if (!u.dead) u.b.fly ? fl.push(u) : draw(u);
-    for (const b of this.blades || []) if (vis(b.x, b.y)) { const w = Math.sin(T * 1.1 + b.x * .012 + b.y * .008) * .09 + Math.sin(T * 2.7 + b.p) * .03; this.spr('blade' + b.f, b.x + 5, b.y + 6, b.z, b.a + w, .25, .25, .22, .16); this.spr('blade' + b.f, b.x + w * 14, b.y, b.z, b.a + w, b.dim, b.dim, b.dim * .95, b.dim < 1 ? .8 : 1); }
+    for (const b of this.blades || []) if (vis(b.x, b.y)) { const w = Math.sin(T * 1.1 + b.x * .012 + b.y * .008) * .09 + Math.sin(T * 2.7 + b.p) * .03; this.spr('blade' + b.f, b.x + 5, b.y + 6, b.z, b.a + w, .25, .25, .22, .16); this.spr('blade' + b.f, b.x + w * 14, b.y, b.z, b.a + w * .4, b.dim, b.dim, b.dim * .95, b.dim < 1 ? .72 : 1); }
     for (const u of fl) draw(u);
     if (sim) {
       const top = u => { const x = L(u.px, u.x), y = L(u.py, u.y) - u.r * 1.55; return [x, y]; };
