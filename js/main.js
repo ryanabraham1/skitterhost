@@ -8,7 +8,7 @@ import { Sound } from './audio.js';
 const $ = s => document.querySelector(s), ui = $('#ui'), ov = $('#ov'), oc = ov.getContext('2d');
 const el = (tag, props = {}, ...kids) => { const e = document.createElement(tag); for (const k in props) k === 'class' ? e.className = props[k] : k === 'style' ? e.style.cssText = props[k] : k.startsWith('on') || k in e ? e[k] = props[k] : e.setAttribute(k, props[k]); e.append(...kids.flat().filter(k => k != null && k !== false)); return e; };
 const btn = (label, fn, cls = '', o = {}) => el('button', { class: cls, onclick: ev => { snd.play('click'); fn(ev); }, ...o }, label);
-const KEY = 'skitterhost.v1', fresh = () => ({ nectar: 6, jelly: 0, owned: {}, army: { ant: 12 }, won: {}, done: {}, night: 0, seen: {}, custom: [], forms: [], set: { music: .6, sfx: .7, lens: true, shake: true, nums: true, mute: false } });
+const KEY = 'skitterhost.v1', fresh = () => ({ nectar: 10, jelly: 0, owned: {}, army: { ant: 20 }, won: {}, done: {}, night: 0, seen: {}, custom: [], forms: [], set: { music: .6, sfx: .7, lens: true, shake: true, nums: true, mute: false } });
 let S = fresh(); try { const j = JSON.parse(localStorage.getItem(KEY)); if (j) S = { ...S, ...j, set: { ...S.set, ...j.set } }; } catch { }
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { } };
 const snd = new Sound(S.set); let R; const nf = n => Math.round(n).toLocaleString('en-US'), SQ = ['#a94e33', '#5d7f80', '#a08443', '#7d6480'];
