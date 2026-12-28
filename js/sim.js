@@ -31,7 +31,7 @@ export class Sim {
     const b = UNITS[t], m = team === 0 && this.mods ? this.mods.stat[t] : {}, p = team ? this.power : 1;
     const v = k => (b[k] || 0) * (m[k] || 1);
     const hp = v('hp') * p * 1.4;
-    const u = { id: this.units.length, t, b, team, x, y, px: x, py: y, a: team ? Math.PI : 0, pa: team ? Math.PI : 0, hp, max: hp, dmg: v('dmg') * p, cdm: v('cd'), cd: Math.random() * .4, range: v('range'), speed: v('speed'), r: b.r, splash: v('splash'), cleave: v('cleave'), charge: b.charge ? b.charge * (m.charge || 1) : 0, heal: v('heal'), aura: v('aura'), mass: b.r * b.r * (b.boss ? 8 : 1), s, o, wake: o > 1 ? o : o === 1 ? 25 : 0, guard: o === 1, tgt: null, dead: false, slow: 0, slowAmt: 1, vuln: 0, poison: 0, song: 0, dirge: 0, glow: 0, first: true, ready: true, run: 0, step: Math.random() * 9, hit: 0, lunge: 0, wp: 0, near: 0, next: -1, spawnT: 5, tongueT: 3, still: 0 };
+    const u = { id: this.units.length, t, b, team, x, y, px: x, py: y, a: team ? HALF : -HALF, pa: team ? HALF : -HALF, hp, max: hp, dmg: v('dmg') * p, cdm: v('cd'), cd: Math.random() * .4, range: v('range'), speed: v('speed'), r: b.r, splash: v('splash'), cleave: v('cleave'), charge: b.charge ? b.charge * (m.charge || 1) : 0, heal: v('heal'), aura: v('aura'), mass: b.r * b.r * (b.boss ? 8 : 1), s, o, wake: o > 1 ? o : o === 1 ? 25 : 0, guard: o === 1, tgt: null, dead: false, slow: 0, slowAmt: 1, vuln: 0, poison: 0, song: 0, dirge: 0, glow: 0, first: true, ready: true, run: 0, step: Math.random() * 9, hit: 0, lunge: 0, wp: 0, near: 0, next: -1, spawnT: 5, tongueT: 3, still: 0 };
     this.units.push(u); this.counts[team]++; if (b.boss) this.bosses.push(u); return u;
   }
   terAt(x, y) { const i = x / TC | 0, j = y / TC | 0; return i < 0 || j < 0 || i >= TW || j >= TH ? T.solid : this.ter[j * TW + i]; }
@@ -117,7 +117,7 @@ export class Sim {
       const ph = (i + this.tick) % 10;
       if (u.aura && ph % 5 === 0) { this.inRange(u.x, u.y, u.aura, u.team, o => { o.song = .5; }); if (this.flag(u, 'dirge')) this.inRange(u.x, u.y, u.aura, 1, o => { o.dirge = .5; }); }
       if (u.heal && u.cd <= 0) { let n = 0; this.inRange(u.x, u.y, u.range, u.team, o => { if (n < 5 && o.hp < o.max && o !== u) { n++; o.hp = Math.min(o.max, o.hp + u.heal); if (this.flag(u, 'afterglow')) o.glow = 3; this.events.push({ k: 'heal', x: o.x, y: o.y }); } }); if (n) { u.cd = u.cdm; } }
-      if (b.spawn && (u.spawnT -= dt) <= 0) { u.spawnT = 5; if (this.counts[1] < 900) for (let k = 0; k < b.spawn * 2; k++) { const q = this.add('ant', 1, u.x - 45 - Math.random() * 20, u.y + (Math.random() - .5) * 90); q.spawned = 1; } this.events.push({ k: 'spawn', x: u.x, y: u.y }); }
+      if (b.spawn && (u.spawnT -= dt) <= 0) { u.spawnT = 5; if (this.counts[1] < 900) for (let k = 0; k < b.spawn * 2; k++) { const q = this.add('ant', 1, u.x + (Math.random() - .5) * 90, u.y + 45 + Math.random() * 20); q.spawned = 1; } this.events.push({ k: 'spawn', x: u.x, y: u.y }); }
       if (b.tongue && (u.tongueT -= dt) <= 0) { let far = null, fd = 0; this.query(u.x, u.y, b.tongue, e => { if (e.team !== u.team) { const s = e.b.cost + Math.random() * 10; if (s > fd) { fd = s; far = e; } } }); if (far) { u.tongueT = 2.6; this.events.push({ k: 'tongue', x: u.x, y: u.y, x1: far.x, y1: far.y }); this.hurt(far, 500, null, 'pure'); } }
       // orders
       let awake = true, ord = null;

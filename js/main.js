@@ -1,4 +1,4 @@
-import { W, H, UNITS, ROSTER, POWERS, VINE, VINE_BY_ID, REGIONS, LEVELS, GAMBITS, PROVISIONS, COMMANDS, REGION_POWER, DEFAULT_ZONE, buildMods, fullMods, expand, nightWave, payout } from './data.js';
+import { W, H, UNITS, ROSTER, POWERS, VINE, VINE_BY_ID, REGIONS, LEVELS, GAMBITS, PROVISIONS, COMMANDS, REGION_POWER, DEFAULT_ZONE, turn, buildMods, fullMods, expand, nightWave, payout } from './data.js';
 import { Sim, DT, inShape } from './sim.js';
 import { formation } from './formation.js';
 import { Renderer } from './render.js';
@@ -8,8 +8,13 @@ import { Sound } from './audio.js';
 const $ = s => document.querySelector(s), ui = $('#ui'), ov = $('#ov'), oc = ov.getContext('2d');
 const el = (tag, props = {}, ...kids) => { const e = document.createElement(tag); for (const k in props) k === 'class' ? e.className = props[k] : k === 'style' ? e.style.cssText = props[k] : k.startsWith('on') || k in e ? e[k] = props[k] : e.setAttribute(k, props[k]); e.append(...kids.flat().filter(k => k != null && k !== false)); return e; };
 const btn = (label, fn, cls = '', o = {}) => el('button', { class: cls, onclick: ev => { snd.play('click'); fn(ev); }, ...o }, label);
-const KEY = 'skitterhost.v1', fresh = () => ({ nectar: 10, jelly: 0, owned: {}, army: { ant: 20 }, won: {}, done: {}, night: 0, seen: {}, custom: [], forms: [], set: { music: .6, sfx: .7, lens: true, shake: true, nums: true, mute: false } });
-let S = fresh(); try { const j = JSON.parse(localStorage.getItem(KEY)); if (j) S = { ...S, ...j, set: { ...S.set, ...j.set } }; } catch { }
+const KEY = 'skitterhost.v1', fresh = () => ({ v: 2, nectar: 10, jelly: 0, owned: {}, army: { ant: 20 }, won: {}, done: {}, night: 0, seen: {}, custom: [], forms: [], set: { music: .6, sfx: .7, lens: true, shake: true, nums: true, mute: false } });
+class Hash { constructor(l) { this.m = new Map(); l.forEach(u => this.add(u)); } add(u) { const k = (u.x >> 5) * 1000 + (u.y >> 5); (this.m.get(k) || this.m.set(k, []).get(k)).push(u); } free(x, y, r) { for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const u of this.m.get(((x >> 5) + i) * 1000 + (y >> 5) + j) || []) if ((u.x - x) ** 2 + (u.y - y) ** 2 < ((u.r + r) * .92) ** 2) return false; return true; } }
+let S = fresh(); try { const j = JSON.parse(localStorage.getItem(KEY)); if (j) { S = { ...S, ...j, v: 2, set: { ...S.set, ...j.set } }; if (!j.v) upright(S); } } catch { }
+// Saves and share codes from before the field was turned upright: rotate them, sliding troops sideways where ranks now overlap.
+function turnUnits(l) { const h = new Hash([]); return l.map(u => { const [x0, y] = turn(u.x, u.y), r = UNITS[u.t].r; let x = x0; for (let k = 1; k < 120 && !h.free(x, y, r); k++) x = Math.max(6, Math.min(W - 6, x0 + (k % 2 ? k : -k) * 3)); h.add({ x, y, r }); return { ...u, x, y }; }); }
+function turnLevel(c) { return { ...c, terrain: c.terrain.map(s => { const [x, y] = turn(s.x, s.y); return { ...s, x, y }; }), enemies: turnUnits(c.enemies), mine: turnUnits(c.mine) }; }
+function upright(s) { delete s.last; s.custom = s.custom.map(turnLevel); s.forms = s.forms.map(f => f && { ...f, own: turnUnits(f.own), orders: f.orders.map(o => ({ ...o, path: o.path.map(p => turn(...p)) })) }); }
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { } };
 const snd = new Sound(S.set); let R; const nf = n => Math.round(n).toLocaleString('en-US'), SQ = ['#a94e33', '#5d7f80', '#a08443', '#7d6480'];
 try { R = new Renderer($('#gl')); } catch (e) { ui.append(el('div', { class: 'modal' }, el('div', { class: 'box' }, el('h3', {}, 'This browser cannot draw the battlefield'), el('p', {}, 'Rankfall needs WebGL2. Turn on hardware acceleration or try a current Chrome, Edge, Firefox or Safari. (' + e.message + ')')))); throw e; }
@@ -18,13 +23,14 @@ let tt; const toast = m => { const t = $('#toast'); t.textContent = m; t.classNa
 const icons = {}; const ic = (t, team = 0) => { const k = t + team, s = icons[k] ||= icon(t, 96, team), c = el('canvas', { width: 96, height: 96 }); c.getContext('2d').drawImage(s, 0, 0); return c; };
 document.addEventListener('visibilitychange', () => snd.vol()); addEventListener('pointerdown', () => snd.start(), true); addEventListener('keydown', () => snd.start(), true);
 
+const UP = Math.PI / 2; // enemies face down the screen, the player's troops up it
 let mode = 'title', G = null, sel = 0; // G = current battle
 const purse = () => el('div', { class: 'purse num' }, el('span', { title: 'Gold' }, el('i'), nf(S.nectar)), el('span', { title: 'Seals, earned from campaign goals' }, el('i', { class: 'j' }), S.jelly));
 const screen = (m, ...k) => { mode = m; ui.replaceChildren(...k); };
 const sheet = (m, title, back, ...body) => screen(m, el('div', { class: 'sheet' }, el('div', { class: 'bar' }, btn('Back', back), el('h2', {}, title), purse()), ...body));
 
 /* ---------- Title ---------- */
-function demo() { const L = LEVELS[[3, 7, 12][Math.random() * 3 | 0]]; R.setLevel(L.terrain, L.region); const foes = [], army = formation({ ant: 220, pill: 50, bomb: 60, strider: 30, mantis: 6, spider: 8, firefly: 6 }, DEFAULT_ZONE); for (const a of formation({ ant: 230, pill: 40, bomb: 60, wasp: 24, mantis: 6, snail: 3 }, DEFAULT_ZONE)) foes.push({ ...a, x: W - a.x }); G = { demo: 1, level: L, sim: new Sim({ terrain: L.terrain, army, enemies: foes, mods: fullMods() }), acc: 0, speed: 1 }; }
+function demo() { const L = LEVELS[[3, 7, 12][Math.random() * 3 | 0]]; R.setLevel(L.terrain, L.region); const foes = [], army = formation({ ant: 220, pill: 50, bomb: 60, strider: 30, mantis: 6, spider: 8, firefly: 6 }, DEFAULT_ZONE); for (const a of formation({ ant: 230, pill: 40, bomb: 60, wasp: 24, mantis: 6, snail: 3 }, DEFAULT_ZONE)) foes.push({ ...a, y: H - a.y }); G = { demo: 1, level: L, sim: new Sim({ terrain: L.terrain, army, enemies: foes, mods: fullMods() }), acc: 0, speed: 1 }; }
 function title() { if (!G || !G.demo) demo(); snd.battle = 0; screen('title', el('div', { class: 'title' }, el('h1', {}, 'Rankfall'), el('p', {}, 'Raise an army. Draw the route. Break their line.'), el('nav', {}, btn(Object.keys(S.won).length ? 'Continue campaign' : 'Start campaign', campaign, 'go'), btn('Challenges', challenges), btn('The Long Night', () => { if (!armySize()) return toast('Recruit some militia in the campaign first.'); openBattle(nightWave(S.nightNow || 0), { kind: 'night' }); }), btn('Level editor', () => editor()), btn('Field Guide', almanac), btn('Settings', () => settings(title)))));
 }
 const armySize = () => ROSTER.reduce((s, t) => s + (S.army[t] || 0), 0);
@@ -81,22 +87,21 @@ function settings(back) { const s = S.set, up = () => { applySet(); save(); }; c
 let tool = 'block', cast = 'ant', squad = 0, ptr = null, brush = 30, keys = {};
 function openBattle(L, ctx) {
   const camp = ctx.kind === 'campaign' || ctx.kind === 'night', mods = camp ? buildMods(S.owned) : buildMods({}); R.setLevel(L.terrain, L.region);
-  let z = [...(L.zone || DEFAULT_ZONE)]; if (!L.zone && mods.flags.zone) z[2] += 130; const prev = ctx.keep;
-  G = { level: L, ctx, mods, zone: z, foes: expand(L).map((e, i) => ({ ...e, id: i, b: UNITS[e.t], r: UNITS[e.t].r, team: 1, a: L.zone ? Math.atan2(H / 2 - e.y, W / 2 - e.x) : Math.PI })), own: [], undo: [], orders: [0, 1, 2, 3].map(() => ({ mode: 'charge', delay: 0, path: [] })), sim: null, acc: 0, speed: 1, stock: L.budget ? null : camp ? { ...S.army } : { ...L.army }, power: camp ? (L.night != null ? L.power : REGION_POWER[L.region]) : 1, live: !!L.live };
+  let z = [...(L.zone || DEFAULT_ZONE)]; if (!L.zone && mods.flags.zone) { z[1] -= 80; z[3] += 80; } const prev = ctx.keep;
+  G = { level: L, ctx, mods, zone: z, foes: expand(L).map((e, i) => ({ ...e, id: i, b: UNITS[e.t], r: UNITS[e.t].r, team: 1, a: L.zone ? Math.atan2(H / 2 - e.y, W / 2 - e.x) : UP })), own: [], undo: [], orders: [0, 1, 2, 3].map(() => ({ mode: 'charge', delay: 0, path: [] })), sim: null, acc: 0, speed: 1, stock: L.budget ? null : camp ? { ...S.army } : { ...L.army }, power: camp ? (L.night != null ? L.power : REGION_POWER[L.region]) : 1, live: !!L.live };
   if (prev) { G.orders = prev.orders; placeAll(prev.own); } else if (ctx.kind === 'campaign' && S.last && S.last.zone === z.join()) { placeAll(S.last.own); }
   cast = (L.shop || ROSTER).find(t => avail(t) > 0) || 'ant'; tool = 'block'; squad = 0; frameCam(150); deployUI(); snd.battle = 0;
 }
 const frameCam = pad => { const z = Math.min(innerWidth / (W + 50), (innerHeight - pad - 20) / (H + 10)); R.cam.z = z; R.cam.x = W / 2; R.cam.y = H / 2 + (pad / 2 - 8) / z; G.pad = pad; };
 const used = t => G.own.reduce((s, u) => s + (u.t === t), 0), spent = () => G.own.reduce((s, u) => s + u.b.cost, 0);
 const avail = t => G.stock ? (G.stock[t] || 0) - used(t) : Math.floor((G.level.budget - spent()) / UNITS[t].cost);
-const mk = (t, x, y, s) => ({ t, x, y, s, b: UNITS[t], r: UNITS[t].r, team: 0, a: 0, id: Math.random() * 1e4 | 0 });
+const mk = (t, x, y, s) => ({ t, x, y, s, b: UNITS[t], r: UNITS[t].r, team: 0, a: -UP, id: Math.random() * 1e4 | 0 });
 const solid = (x, y, r) => G.level.terrain.some(s => (s.k === 'stone' || s.k === 'wood') && inShape(s, x, y, r));
 const inZone = (x, y) => { const z = G.zone; return x >= z[0] && y >= z[1] && x <= z[0] + z[2] && y <= z[1] + z[3]; };
-class Hash { constructor(l) { this.m = new Map(); l.forEach(u => this.add(u)); } add(u) { const k = (u.x >> 5) * 1000 + (u.y >> 5); (this.m.get(k) || this.m.set(k, []).get(k)).push(u); } free(x, y, r) { for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const u of this.m.get(((x >> 5) + i) * 1000 + (y >> 5) + j) || []) if ((u.x - x) ** 2 + (u.y - y) ** 2 < ((u.r + r) * .92) ** 2) return false; return true; } }
 function put(list) { const h = new Hash(G.own); let n = 0; const left = {}; for (const u of list) { if (left[u.t] == null) left[u.t] = avail(u.t); if (left[u.t] <= 0 || !inZone(u.x, u.y) || solid(u.x, u.y, u.r) || !h.free(u.x, u.y, u.r)) continue; if (!G.stock && spent() + u.b.cost > G.level.budget) continue; G.own.push(u); h.add(u); left[u.t]--; n++; } return n; }
 const placeAll = l => put(l.map(u => mk(u.t, u.x, u.y, u.s || 0)));
 const snap = () => { G.undo.push(G.own.map(u => ({ ...u }))); if (G.undo.length > 40) G.undo.shift(); };
-const blockCells = (a, b) => { const r = UNITS[cast].r * 2.2, x0 = Math.min(a[0], b[0]), x1 = Math.max(a[0], b[0]), y0 = Math.min(a[1], b[1]), y1 = Math.max(a[1], b[1]), o = []; for (let x = x1; x >= x0 - .1; x -= r) for (let y = y0; y <= y1 + .1; y += r) o.push([x, y]); return o; };
+const blockCells = (a, b) => { const r = UNITS[cast].r * 2.2, x0 = Math.min(a[0], b[0]), x1 = Math.max(a[0], b[0]), y0 = Math.min(a[1], b[1]), y1 = Math.max(a[1], b[1]), o = []; for (let y = y0; y <= y1 + .1; y += r) for (let x = x0; x <= x1 + .1; x += r) o.push([x, y]); return o; };
 function deployUI() {
   const L = G.level, list = L.shop || ROSTER.filter(t => (G.stock[t] || 0) > 0), o = G.orders[squad], re = () => { if (mode === 'deploy') deployUI(); };
   const T = (id, n) => btn(n, () => { tool = id; re(); }, tool === id ? 'on' : '');
@@ -120,7 +125,7 @@ function fight() {
 function fightUI() {
   const s = G.sim, pows = Object.keys(POWERS).filter(p => G.mods.powers[p] || G.level.live && p === 'x'), sp = [[0, 'Pause'], [.5, '½×'], [1, '1×'], [2, '2×'], [4, '4×']];
   const live = G.live ? el('div', { class: 'grp' }, el('div', { class: 'row' }, SQ.map((c, i) => btn(String(i + 1), () => { squad = i; tool = 'trail'; fightUI(); }, 'sq' + (squad === i ? ' on' : ''), { style: `background:${c}` })), btn('Charge', () => s.setOrder(squad, { mode: 'charge' })), btn('Hold', () => s.setOrder(squad, { mode: 'hold' })), btn('Route', () => { tool = 'trail'; fightUI(); }, tool === 'trail' ? 'on' : ''))) : null;
-  screen('fight', el('div', { class: 'top' }, el('div', { class: 'sp' }), el('div', { class: 'tug num' }, el('p', {}, el('span', { id: 'n0' }), el('span', { id: 'clk' }), el('span', { id: 'n1' })), el('div', {}, el('i', { id: 'tg' }))), el('div', { class: 'sp' }), btn('Retreat', () => { if (!s.over) s.over = 4; })),
+  screen('fight', el('div', { class: 'top' }, el('div', { class: 'tug num' }, el('p', {}, el('span', { id: 'n0' }), el('span', { id: 'clk' }), el('span', { id: 'n1' })), el('div', {}, el('i', { id: 'tg' }))), el('div', { class: 'sp' }), btn('Retreat', () => { if (!s.over) s.over = 4; })),
     el('div', { class: 'dock' }, live, pows.length ? el('div', { class: 'grp' }, el('div', { class: 'row' }, pows.map(p => el('button', { class: 'pow' + (G.aim === p ? ' on' : ''), id: 'p_' + p, title: POWERS[p].desc, onclick: () => aim(p) }, el('i'), POWERS[p].name, el('kbd', {}, POWERS[p].key))))) : null, el('div', { class: 'grp' }, el('div', { class: 'row' }, sp.map(([v, n]) => btn(n, () => { G.speed = v; fightUI(); }, G.speed === v ? 'on' : ''))))));
   hud();
 }
@@ -144,11 +149,11 @@ function finish() {
 const ED = { k: 'grass', team: 1, what: 'bugs', size: 70 };
 function editor(src) {
   const lv = src || { name: 'My battlefield', region: 0, terrain: [], enemies: [], mine: [] }; R.setLevel(lv.terrain, lv.region);
-  G = { edit: lv, level: lv, zone: [0, 0, W, H], own: lv.mine.map(u => mk(u.t, u.x, u.y, 0)), foes: lv.enemies.map(u => ({ ...mk(u.t, u.x, u.y, 0), team: 1, a: Math.PI })), undo: [], sim: null, orders: [] }; if (!['block', 'brush', 'erase', 'pan'].includes(tool)) tool = 'block'; frameCam(150); edUI();
+  G = { edit: lv, level: lv, zone: [0, 0, W, H], own: lv.mine.map(u => mk(u.t, u.x, u.y, 0)), foes: lv.enemies.map(u => ({ ...mk(u.t, u.x, u.y, 0), team: 1, a: UP })), undo: [], sim: null, orders: [] }; if (!['block', 'brush', 'erase', 'pan'].includes(tool)) tool = 'block'; frameCam(150); edUI();
 }
 const edSync = () => { const g = u => ({ t: u.t, x: Math.round(u.x), y: Math.round(u.y), o: 0 }); G.edit.enemies = G.foes.map(g); G.edit.mine = G.own.map(g); };
-const code = l => btoa(unescape(encodeURIComponent(JSON.stringify({ n: l.name, r: l.region, t: l.terrain.map(s => [s.k, Math.round(s.x), Math.round(s.y), Math.round(s.r)]), e: l.enemies.map(u => [u.t, u.x, u.y]), m: l.mine.map(u => [u.t, u.x, u.y]) }))));
-const uncode = c => { const j = JSON.parse(decodeURIComponent(escape(atob(c.trim())))), num = (v, a, b) => { v = +v; if (!(v >= a && v <= b)) throw 0; return v; }, us = l => l.slice(0, 3000).map(([t, x, y]) => { if (!Object.hasOwn(UNITS, t)) throw 0; return { t, x: num(x, 0, W), y: num(y, 0, H), o: 0 }; }); return { name: String(j.n).slice(0, 40), region: num(j.r, 0, 3) | 0, terrain: j.t.slice(0, 200).map(([k, x, y, r]) => { if (!['grass', 'water', 'mud', 'stone'].includes(k)) throw 0; return { k, x: num(x, -300, W + 300), y: num(y, -300, H + 300), r: num(r, 5, 400) }; }), enemies: us(j.e), mine: us(j.m) }; };
+const code = l => btoa(unescape(encodeURIComponent(JSON.stringify({ v: 2, n: l.name, r: l.region, t: l.terrain.map(s => [s.k, Math.round(s.x), Math.round(s.y), Math.round(s.r)]), e: l.enemies.map(u => [u.t, u.x, u.y]), m: l.mine.map(u => [u.t, u.x, u.y]) }))));
+const uncode = c => { const j = JSON.parse(decodeURIComponent(escape(atob(c.trim())))), num = (v, a, b) => { v = +v; if (!(v >= a && v <= b)) throw 0; return v; }, oh = j.v ? H : 1000, us = l => l.slice(0, 3000).map(([t, x, y]) => { if (!Object.hasOwn(UNITS, t)) throw 0; return { t, x: num(x, 0, W), y: num(y, 0, oh), o: 0 }; }); const lv = { name: String(j.n).slice(0, 40), region: num(j.r, 0, 3) | 0, terrain: j.t.slice(0, 200).map(([k, x, y, r]) => { if (!['grass', 'water', 'mud', 'stone'].includes(k)) throw 0; return { k, x: num(x, -300, W + 300), y: num(y, -300, H + 300), r: num(r, 5, 400) }; }), enemies: us(j.e), mine: us(j.m) }; return j.v ? lv : turnLevel(lv); };
 function edUI() {
   const lv = G.edit, re = edUI, T = (id, n) => btn(n, () => { tool = id; re(); }, tool === id ? 'on' : ''), all = [...ROSTER, ...(ED.team ? ['stag', 'moth', 'puff', 'toad'] : [])]; if (!all.includes(cast)) cast = 'ant';
   screen('edit', el('div', { class: 'top' }, el('div', { class: 'card' }, el('h3', {}, 'Level editor'), el('p', {}, ED.what === 'bugs' ? 'Drag to place troops for either side.' : 'Click or drag to lay terrain.')), el('div', { class: 'sp' }), btn('Saved levels', () => { edSync(); const m = modal(el('h2', {}, 'Saved levels'), el('input', { value: lv.name, maxLength: 40, 'aria-label': 'Level name', style: 'font:700 16px var(--body);padding:9px;border:2px solid var(--line);border-radius:8px;user-select:text', oninput: e => lv.name = e.target.value }), btn('Save this level', () => { const i = S.custom.findIndex(c => c.name === lv.name), c = structuredClone(lv); i >= 0 ? S.custom[i] = c : S.custom.push(c); save(); m.remove(); toast('Level saved.'); }, 'go'), ...S.custom.map((c, i) => el('div', { class: 'row' }, el('b', { style: 'flex:1' }, c.name), btn('Open', () => { m.remove(); editor(structuredClone(c)); }), btn('Delete', () => { S.custom.splice(i, 1); save(); m.remove(); }))), el('p', {}, 'Share code: copy it, or paste one and import.'), el('textarea', { id: 'code', value: code(lv), 'aria-label': 'Share code' }), el('div', { class: 'row' }, btn('Import', () => { try { const l = uncode($('#code').value); m.remove(); editor(l); } catch { toast('That code is not a Rankfall level.'); } }), btn('Close', () => m.remove()))); }), btn('Leave', () => { edSync(); G = null; title(); })),
@@ -162,7 +167,7 @@ function edUI() {
 const gl = $('#gl'), touches = new Map(); let pinch = 0;
 const clampCam = () => { const C = R.cam; C.z = Math.max(R.minZ() * .7, Math.min(6, C.z)); C.x = Math.max(0, Math.min(W, C.x)); C.y = Math.max(0, Math.min(H + 100, C.y)); };
 const eraseAt = (x, y, r) => { const f = u => (u.x - x) ** 2 + (u.y - y) ** 2 > (r + u.r) ** 2; if (mode === 'edit' && ED.what === 'land') { const n = G.level.terrain.length; G.level.terrain = G.edit.terrain = G.edit.terrain.filter(s => !inShape(s, x, y)); if (n !== G.level.terrain.length) ptr.dirty = 1; return; } if (mode === 'edit' && ED.team) G.foes = G.foes.filter(f); else G.own = G.own.filter(f); };
-const addMany = l => { if (mode !== 'edit') return put(l); const arr = ED.team ? G.foes : G.own, h = new Hash(arr); let n = 0; for (const u of l) if (arr.length < 3000 && u.x > 5 && u.y > 5 && u.x < W - 5 && u.y < H - 5 && !solid(u.x, u.y, u.r) && h.free(u.x, u.y, u.r)) { u.team = ED.team; u.a = ED.team ? Math.PI : 0; arr.push(u); h.add(u); n++; } return n; };
+const addMany = l => { if (mode !== 'edit') return put(l); const arr = ED.team ? G.foes : G.own, h = new Hash(arr); let n = 0; for (const u of l) if (arr.length < 3000 && u.x > 5 && u.y > 5 && u.x < W - 5 && u.y < H - 5 && !solid(u.x, u.y, u.r) && h.free(u.x, u.y, u.r)) { u.team = ED.team; u.a = ED.team ? UP : -UP; arr.push(u); h.add(u); n++; } return n; };
 gl.addEventListener('contextmenu', e => e.preventDefault());
 gl.addEventListener('pointerdown', e => {
   if (!G || G.demo || !['deploy', 'fight', 'edit'].includes(mode)) return; touches.set(e.pointerId, [e.clientX, e.clientY]); gl.setPointerCapture(e.pointerId); if (touches.size === 2) { if (ptr && ptr.kind !== 'pan' && mode === 'deploy' && G.undo.length && ptr.snap) G.own = G.undo.pop(); ptr = null; const [a, b] = [...touches.values()]; pinch = Math.hypot(a[0] - b[0], a[1] - b[1]); return; }
@@ -223,7 +228,7 @@ function loop(now) {
   requestAnimationFrame(loop); let dt = Math.min(.1, (now - lt) / 1000); lt = now; if (!G || ['map', 'nest', 'ch', 'al'].includes(mode)) return; const s = G.sim; let al = 1;
   if (s) { if (!s.over || G.ended) { if (!s.over) G.acc += dt * G.speed; const t0 = performance.now(); while (G.acc >= DT && !s.over) { s.step(); G.acc -= DT; if (performance.now() - t0 > 28) { G.acc = 0; break; } } } al = s.over ? 1 : Math.min(1, G.acc / DT); for (const e of s.events) { R.onEvent(e); if (!G.demo) snd.event(e); } s.events.length = 0;
     if (!G.demo) { if (!s.over) for (const p in G.cool) G.cool[p] -= dt * G.speed; if ((ht += dt) > .1) { ht = 0; hud(); } if (s.over && !G.ended) { hud(); finish(); } } else if (s.over) { G.wait = (G.wait || 0) + dt; if (G.wait > 3) demo(); } }
-  if (G.demo) { const z = R.minZ() * 1.75; R.cam.z = Math.max(z, innerWidth / W * 1.1); R.cam.x = W * .44 + Math.sin(R.t * .06) * 60; R.cam.y = H / 2 + Math.cos(R.t * .05) * 50; }
+  if (G.demo) { const z = R.minZ() * 1.75; R.cam.z = Math.max(z, innerWidth / W * 1.1); R.cam.x = W * .4 + Math.sin(R.t * .06) * 60; R.cam.y = H / 2 + Math.cos(R.t * .05) * 50; }
   else { const v = 560 * dt / R.cam.z; const l = k => keys[k]; if (l('arrowleft')) R.cam.x -= v; if (l('arrowright')) R.cam.x += v; if (l('arrowup')) R.cam.y -= v; if (l('arrowdown')) R.cam.y += v; if (l('arrowleft') || l('arrowright') || l('arrowup') || l('arrowdown')) clampCam(); }
   R.frame(s && G.speed === 0 ? dt * .25 : dt, s, al, s ? null : [...G.foes, ...G.own]); overlay(now / 1000);
   // weak GPUs: drop resolution, then the lens
