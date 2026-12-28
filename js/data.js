@@ -219,14 +219,17 @@ export function nightWave(n) {
 const DEPTH = [1, 1.6, 2.1, 2.1];
 export function expand(level) {
   if (level.enemies) return level.enemies;
-  const out = [], deep = level.army || level.budget || level.night >= 0 || level.custom ? 1 : level.depth || DEPTH[level.region];
-  for (const g0 of level.groups) {
+  const out = [], placed = [], deep = level.army || level.budget || level.night >= 0 || level.custom ? 1 : level.depth || DEPTH[level.region];
+  for (const g0 of [...level.groups].sort((a, b) => b.y - a.y)) {
     const u = UNITS[g0.t], sp = u.r * 2.35, k = u.boss ? 1 : deep, tall = g0.r >= g0.c;
     const n = (tall ? Math.round(g0.c * k) : g0.c) * (tall ? g0.r : Math.round(g0.r * k));
     // The field is wider than it is deep, so blocks are too: fewer ranks, more files.
-    const ranks = Math.max(1, Math.round((tall ? g0.c * k : g0.c) * .66)), files = Math.ceil(n / ranks);
+    const ranks = Math.max(1, Math.round((tall ? g0.c * k : g0.c) * .66)), files = Math.ceil(n / ranks), hw = files * sp / 2, hh = ranks * sp / 2;
+    // Blocks that would stand on top of each other close up behind the one in front.
+    let gy = g0.y; if (gy < H / 2) for (const p of placed) if (Math.abs(p.x - g0.x) < p.hw + hw - 1 && Math.abs(p.y - gy) < p.hh + hh) gy = Math.max(hh + 8, p.y - p.hh - hh - 3);
+    placed.push({ x: g0.x, y: gy, hw, hh });
     for (let i = 0; i < n; i++) {
-      const row = i / files | 0, inRow = Math.min(files, n - row * files), x = g0.x + (i % files - (inRow - 1) / 2) * sp, y = g0.y - (row - (ranks - 1) / 2) * sp;
+      const row = i / files | 0, inRow = Math.min(files, n - row * files), x = g0.x + (i % files - (inRow - 1) / 2) * sp, y = gy - (row - (ranks - 1) / 2) * sp;
       out.push({ t: g0.t, x: Math.max(12, Math.min(W - 12, x)), y: Math.max(12, Math.min(H - 12, y)), o: g0.o });
     }
   }
