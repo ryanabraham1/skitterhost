@@ -132,7 +132,7 @@ export const fullMods = () => buildMods(Object.fromEntries(VINE.map(n => [n.id, 
 /* ---- Battles ----
  g(type, forward, across, ranks, files, order) — a block of units facing the player.
  order: 0 advance, 1 guard (waits until approached or 25s), n>1 waits n seconds.
- Terrain: circles {k,x,y,r}, strips {k,path,w}, boxes {k,x,y,w,h}.  k: water, grass, mud, stone, wood */
+ Terrain: circles {k,x,y,r}, strips {k,path,w}, boxes {k,x,y,w,h}.  k: water (deep), ford (shallow), grass, mud, stone, wood */
 const g = (t, f, a, c, r, o = 0) => { const [x, y] = turn(f, a); return { t, x, y, c, r, o }; };
 const C = (k, f, a, r) => { const [x, y] = turn(f, a); return { k, x, y, r: r * .92 }; };
 const P = (k, w, ...path) => ({ k, w: w * .85, path: path.map(p => turn(...p)) });
@@ -141,7 +141,7 @@ const Z = (f, a, d, l) => { const [x, y] = turn(f + d, a); return [x, y, l * ACR
 const scatter = (k, seed, n, x0, y0, x1, y1, r0, r1) => { const o = []; let s = seed; const R = () => (s = (s * 16807) % 2147483647) / 2147483647; for (let i = 0; i < n; i++) o.push(C(k, x0 + R() * (x1 - x0), y0 + R() * (y1 - y0), r0 + R() * (r1 - r0))); return o; };
 export const REGIONS = [
   { id: 'patch', name: 'The Farmlands', note: 'Spring. Ploughed fields and the first raids.' },
-  { id: 'pond', name: 'River Country', note: 'Summer. Water slows everyone but riders.' },
+  { id: 'pond', name: 'River Country', note: 'Summer. Deep water stops everyone but riders and gliders.' },
   { id: 'compost', name: 'The Mudlands', note: 'Autumn. Rain, ruts and long roads.' },
   { id: 'glass', name: 'Winter Citadel', note: 'Snow on the flagstones, and something old in the yard.' },
 ];
@@ -154,8 +154,8 @@ export const LEVELS = [
   L('Standing Stones', 0, 'Riders win or lose on their first hit. Meet them with shieldbearers.', [g('ant', 1200, 500, 4, 14), g('strider', 1100, 160, 3, 4), g('strider', 1100, 840, 3, 4)], [600, 760, 920].flatMap(x => [200, 400, 600, 800].map(y => C('stone', x, y, 24)))),
   L('The Iron Baron', 0, 'Spread out. The Baron hits everything in front of him at once.', [g('stag', 1150, 500, 1, 1), g('ant', 1260, 300, 3, 12), g('ant', 1260, 700, 3, 12), g('bomb', 1360, 500, 2, 6)], [C('stone', 780, 160, 70), C('stone', 780, 840, 70), C('grass', 700, 500, 70)], { boss: 1 }),
 
-  L('Three Ponds', 1, 'Boots drag in water. Make the enemy do the wading.', [g('ant', 1200, 500, 6, 18), g('pill', 1090, 500, 2, 12), g('bomb', 1310, 500, 2, 10)], [C('water', 800, 480, 170), C('water', 860, 200, 80), C('water', 760, 830, 90)], { depth: 1.2 }),
-  L('Two Fords', 1, 'Two crossings. Two squads.', [g('ant', 1160, 250, 5, 14), g('ant', 1160, 750, 5, 14), g('bomb', 1270, 500, 3, 12), g('strider', 1330, 500, 3, 8, 6)], [P('water', 90, [800, -20], [780, 170]), P('water', 90, [790, 330], [810, 670]), P('water', 90, [800, 830], [780, 1020])]),
+  L('Three Ponds', 1, 'Only riders can cross deep water. Let the ponds split them up.', [g('ant', 1200, 500, 6, 18), g('pill', 1090, 500, 2, 12), g('bomb', 1310, 500, 2, 10)], [C('water', 800, 480, 170), C('water', 860, 200, 80), C('water', 760, 830, 90)], { depth: 1.2 }),
+  L('Two Fords', 1, 'The river is too deep to wade. Two crossings, two squads.', [g('ant', 1160, 250, 5, 14), g('ant', 1160, 750, 5, 14), g('bomb', 1270, 500, 3, 12), g('strider', 1330, 500, 3, 8, 6)], [P('water', 90, [800, -20], [780, 170]), P('water', 90, [790, 330], [810, 670]), P('water', 90, [800, 830], [780, 1020])]),
   L('Lake Shore', 1, 'Their riders cross the lake as if it were not there.', [g('strider', 1050, 500, 4, 16), g('pill', 1200, 250, 3, 12), g('pill', 1200, 750, 3, 12), g('bomb', 1330, 500, 3, 16)], [C('water', 800, 500, 230), C('water', 700, 420, 120), C('grass', 980, 130, 110), C('grass', 980, 870, 110)]),
   L('The Thicket', 1, 'Woods halve the harm from anything thrown.', [g('bomb', 1250, 300, 4, 14), g('bomb', 1250, 700, 4, 14), g('ant', 1100, 500, 5, 24), g('wasp', 1400, 500, 2, 7, 5)], [...scatter('grass', 77, 12, 560, 80, 980, 920, 60, 105), P('water', 60, [1000, -20], [980, 300])]),
   L('The Island', 1, 'They come from both banks. Guard your grenadiers on every side.', [g('ant', 1380, 500, 6, 22), g('ant', 220, 500, 5, 18), g('strider', 1400, 160, 4, 6), g('bomb', 1480, 500, 2, 14), g('pill', 1290, 500, 2, 14)], [P('water', 90, [540, 200], [480, 500], [540, 800]), P('water', 90, [1060, 200], [1120, 500], [1060, 800])], { zone: Z(590, 220, 420, 560) }),
@@ -170,27 +170,27 @@ export const LEVELS = [
 
   L('Narrow Lanes', 3, 'Tight lanes favour greatswords.', [g('ant', 1200, 500, 10, 44), g('mantis', 1060, 500, 3, 12), g('bomb', 1360, 500, 5, 28), g('cicada', 1290, 500, 1, 4)], [250, 500, 750].map(y => B('wood', 640, y - 20, 300, 40))),
   L('The Gatehouse', 3, 'Mortars love a crowd stuck in a doorway.', [g('snail', 1470, 500, 2, 9, 1), g('pill', 1090, 500, 5, 36), g('ant', 1220, 500, 9, 40), g('wasp', 1380, 200, 5, 9, 4), g('wasp', 1380, 800, 5, 9, 4), g('firefly', 1310, 500, 2, 8)], [B('wood', 720, 0, 50, 200), B('wood', 720, 290, 50, 170), B('wood', 720, 540, 50, 170), B('wood', 720, 800, 50, 200)]),
-  L('The Flooded Yard', 3, 'The whole yard is awash. Riders were made for this.', [g('strider', 1080, 500, 8, 36), g('spider', 1220, 500, 3, 14), g('bomb', 1330, 500, 6, 34), g('mantis', 1160, 170, 3, 5), g('mantis', 1160, 830, 3, 5)], [P('water', 150, [620, -20], [800, 350], [700, 700], [900, 1020]), P('water', 110, [800, 350], [1010, 500]), C('water', 960, 160, 90)]),
+  L('The Flooded Yard', 3, 'The whole yard is awash. Riders were made for this.', [g('strider', 1080, 500, 8, 36), g('spider', 1220, 500, 3, 14), g('bomb', 1330, 500, 6, 34), g('mantis', 1160, 170, 3, 5), g('mantis', 1160, 830, 3, 5)], [P('ford', 150, [620, -20], [800, 350], [700, 700], [900, 1020]), P('ford', 110, [800, 350], [1010, 500]), C('water', 960, 160, 90)]),
   L('Surrounded', 3, 'Four sides, one camp.', [g('ant', 200, 500, 8, 40), g('ant', 1400, 500, 8, 40), g('ant', 800, 70, 44, 5), g('ant', 800, 930, 44, 5), g('mantis', 1300, 500, 2, 10), g('mantis', 300, 500, 2, 10), g('snail', 1520, 500, 1, 8), g('strider', 1500, 120, 5, 6, 8)], [C('stone', 500, 220, 60), C('stone', 1100, 220, 60), C('stone', 500, 780, 60), C('stone', 1100, 780, 60)], { zone: Z(560, 260, 480, 480), depth: 1.4 }),
   L('The Long Line', 3, 'Everything they have, in one line.', [g('pill', 1000, 500, 6, 50), g('ant', 1130, 500, 10, 60), g('mantis', 1230, 500, 3, 20), g('bomb', 1330, 500, 7, 46), g('snail', 1500, 500, 1, 8, 1), g('cicada', 1270, 500, 1, 7), g('firefly', 1410, 500, 2, 16), g('wasp', 1540, 500, 3, 24, 6)], [C('grass', 760, 150, 130), C('grass', 760, 850, 130)], { depth: 1.15 }),
-  L('The Old Engine', 3, 'Bring everyone.', [g('toad', 1230, 500, 1, 1), g('ant', 1100, 200, 14, 24), g('ant', 1100, 800, 14, 24), g('mantis', 1040, 500, 2, 10), g('bomb', 1380, 250, 7, 20), g('bomb', 1380, 750, 7, 20), g('snail', 1510, 500, 1, 4, 1), g('spider', 1400, 500, 3, 12)], [C('water', 1230, 500, 110), C('stone', 760, 200, 85), C('stone', 760, 800, 85), C('grass', 700, 500, 110)], { boss: 1, depth: 1.6 }),
+  L('The Old Engine', 3, 'Bring everyone.', [g('toad', 1230, 500, 1, 1), g('ant', 1100, 200, 14, 24), g('ant', 1100, 800, 14, 24), g('mantis', 1040, 500, 2, 10), g('bomb', 1380, 250, 7, 20), g('bomb', 1380, 750, 7, 20), g('snail', 1510, 500, 1, 4, 1), g('spider', 1400, 500, 3, 12)], [C('ford', 1230, 500, 110), C('stone', 760, 200, 85), C('stone', 760, 800, 85), C('grass', 700, 500, 110)], { boss: 1, depth: 1.6 }),
 ];
 
 /* Gambits: fixed army, no upgrades. Provisions: fixed purse. Command: live orders while the fight runs. */
 export const GAMBITS = [
   L('Bottleneck', 0, 'Outnumbered, with one gap to defend.', [g('ant', 1150, 500, 6, 10)], [B('wood', 620, 0, 40, 480), B('wood', 620, 520, 40, 480)], { army: { ant: 38, pill: 10, bomb: 5 } }),
   L('The Anvil', 0, 'Hold with one hand, strike with the other.', [g('bomb', 1300, 500, 2, 14), g('ant', 1150, 500, 4, 14)], [C('stone', 800, 180, 80)], { army: { pill: 29, strider: 22 } }),
-  L('Wading Party', 1, 'Fire on them while they swim.', [g('ant', 1200, 500, 7, 20)], [P('water', 170, [760, -20], [760, 1020])], { army: { bomb: 57, pill: 22 } }),
+  L('Wading Party', 1, 'Fire on them while they wade.', [g('ant', 1200, 500, 7, 20)], [P('ford', 170, [760, -20], [760, 1020])], { army: { bomb: 57, pill: 22 } }),
   L('Tree Line', 1, 'Fewer grenadiers, better cover.', [g('bomb', 1200, 500, 4, 12)], [C('grass', 860, 500, 150), C('grass', 860, 300, 90), C('grass', 860, 700, 90)], { army: { ant: 38, bomb: 9 } }),
   L('Three Blades', 2, 'Three greatswords against a crowd. Do not let them be surrounded.', [g('ant', 1150, 500, 9, 24)], [C('stone', 700, 380, 80), C('stone', 700, 620, 80)], { army: { mantis: 3, firefly: 2 } }),
-  L('House Call', 2, 'The mortars are the only thing that matters.', [g('snail', 1450, 500, 1, 6, 1), g('pill', 1100, 500, 3, 18)], [P('mud', 90, [780, 100], [780, 900])], { army: { ant: 108, wasp: 21, strider: 18 } }),
+  L('House Call', 2, 'The mortars are the only thing that matters.', [g('snail', 1450, 500, 1, 6, 1), g('pill', 1100, 500, 3, 18)], [P('mud', 90, [780, 100], [780, 900])], { army: { ant: 130, wasp: 26, strider: 22 } }),
   L('Net Profit', 3, 'Tangle the charge before it lands.', [g('strider', 1200, 500, 6, 14)], [C('grass', 700, 500, 90)], { army: { spider: 8, bomb: 32, pill: 20 } }),
   L('Drum and Bandage', 3, 'A small company can outlast a crowd.', [g('ant', 1180, 500, 7, 20)], [], { army: { cicada: 2, firefly: 6, pill: 34, ant: 62 } }),
 ];
 export const PROVISIONS = [
   L('Pocket Money', 0, 'A small purse and a bigger crowd.', [g('ant', 1150, 500, 4, 14)], [], { budget: 66, shop: ['ant', 'pill', 'bomb'] }),
   L('Horse Trading', 0, 'Shields or numbers?', [g('strider', 1150, 500, 4, 7)], [C('stone', 800, 500, 90)], { budget: 64, shop: ['ant', 'pill', 'strider'] }),
-  L('Clear Skies', 1, 'What reaches a glider?', [g('wasp', 1200, 500, 3, 7)], [P('water', 120, [800, -20], [800, 1020])], { budget: 105, shop: ['ant', 'pill', 'bomb', 'wasp'] }),
+  L('Clear Skies', 1, 'What reaches a glider?', [g('wasp', 1200, 500, 3, 7)], [P('ford', 120, [800, -20], [800, 1020])], { budget: 105, shop: ['ant', 'pill', 'bomb', 'wasp'] }),
   L('Counterbattery', 2, 'Mortars across the mud, purse in your hand.', [g('snail', 1430, 500, 1, 5, 1), g('ant', 1150, 500, 6, 16)], [C('mud', 850, 500, 160)], { budget: 270, shop: ['ant', 'strider', 'wasp', 'snail', 'bomb'] }),
   L('Blade Market', 2, 'Quality against quality.', [g('mantis', 1150, 500, 2, 6)], [C('stone', 800, 300, 70), C('stone', 800, 700, 70)], { budget: 710, shop: ['ant', 'pill', 'bomb', 'spider', 'mantis'] }),
   L('Blank Cheque', 3, 'A heavy purse, and everything on the shelf.', [g('pill', 1050, 500, 2, 16), g('ant', 1150, 500, 5, 22), g('bomb', 1270, 500, 2, 16), g('mantis', 1200, 500, 1, 2)], [C('grass', 760, 500, 130)], { budget: 850, shop: ROSTER }),
