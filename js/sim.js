@@ -21,11 +21,11 @@ export class Sim {
   constructor({ terrain = [], army = [], enemies = [], mods, orders = [], power = 1, limit = 240 }) {
     this.ter = rasterize(terrain); this.mods = mods; this.units = []; this.projs = []; this.zones = []; this.events = []; this.time = 0; this.over = 0; this.power = power; this.limit = limit;
     this.kills = 0; this.gold = 0; this.counts = [0, 0]; this.start = [0, 0]; this.bosses = []; this.head = new Int32Array(GW * GH); this.tick = 0; this.fallen = {}; this.dealt = [{}, {}];
-    this.orders = [0, 1, 2, 3].map(i => ({ mode: 'charge', delay: 0, path: [], ...(orders[i] || {}) }));
+    this.orders = Array.from({ length: 8 }, (_, i) => i).map(i => ({ mode: 'charge', delay: 0, path: [], ...(orders[i] || {}) }));
     this.flow = [0, 1, 2, 3].map(() => new Int16Array(FW * FH)); this.dist = [0, 1, 2, 3].map(() => new Float32Array(FW * FH)); this.costs = [this.costMap(0), this.costMap(1)]; this.riders = [0, 0];
     for (const a of army) this.add(a.t, 0, a.x, a.y, a.s || 0);
     for (const e of enemies) this.add(e.t, 1, e.x, e.y, 0, e.o || 0);
-    this.start = [...this.counts]; for (const t of [0, 1]) { this.solve(t); if (this.riders[t]) this.solve(t, 1); } for (let i = 0; i < 4; i++) this.planOrder(i);
+    this.start = [...this.counts]; for (const t of [0, 1]) { this.solve(t); if (this.riders[t]) this.solve(t, 1); } for (let i = 0; i < 8; i++) this.planOrder(i);
   }
   add(t, team, x, y, s = 0, o = 0) {
     const b = UNITS[t], m = team === 0 && this.mods ? this.mods.stat[t] : {}, p = team ? this.power : 1;

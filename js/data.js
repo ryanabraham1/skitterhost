@@ -196,7 +196,7 @@ export const PROVISIONS = [
   L('Blank Cheque', 3, 'A heavy purse, and everything on the shelf.', [g('pill', 1050, 500, 2, 16), g('ant', 1150, 500, 5, 22), g('bomb', 1270, 500, 2, 16), g('mantis', 1200, 500, 1, 2)], [C('grass', 760, 500, 130)], { budget: 850, shop: ROSTER }),
 ];
 export const COMMANDS = [
-  L('Shepherding', 0, 'Pick a squad, then draw on the field to send it anywhere, at any time.', [g('ant', 1200, 200, 4, 10), g('ant', 1200, 800, 4, 10, 12)], [], { live: 1, army: { ant: 60, bomb: 10 } }),
+  L('Shepherding', 0, 'Select troops mid-battle, then draw a path to send just them anywhere.', [g('ant', 1200, 200, 4, 10), g('ant', 1200, 800, 4, 10, 12)], [], { live: 1, army: { ant: 60, bomb: 10 } }),
   L('Three Doors', 1, 'They open one at a time.', [g('ant', 1250, 180, 5, 9), g('ant', 1250, 500, 5, 9, 14), g('ant', 1250, 820, 5, 9, 28)], [B('wood', 900, 320, 400, 30), B('wood', 900, 650, 400, 30)], { live: 1, army: { ant: 63, pill: 18, bomb: 14 } }),
   L('Firebreak', 2, 'Pull your grenadiers back when the riders wake.', [g('ant', 1150, 500, 5, 20), g('strider', 1300, 140, 4, 6, 10), g('strider', 1300, 860, 4, 6, 18)], [C('mud', 800, 500, 130)], { live: 1, army: { pill: 42, bomb: 48, strider: 11 } }),
   L('Walk the Baron', 3, 'Keep the Baron walking. He cannot be everywhere.', [g('stag', 1150, 500, 1, 1), g('ant', 1250, 500, 6, 20), g('bomb', 1360, 500, 2, 14, 1)], [C('stone', 760, 300, 80), C('stone', 760, 700, 80)], { live: 1, army: { ant: 104, bomb: 39, strider: 16, spider: 4 } }),
