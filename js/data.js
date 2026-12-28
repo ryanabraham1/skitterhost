@@ -191,7 +191,7 @@ export const PROVISIONS = [
   L('Pocket Money', 0, 'A small purse and a bigger crowd.', [g('ant', 1150, 500, 4, 14)], [], { budget: 66, shop: ['ant', 'pill', 'bomb'] }),
   L('Horse Trading', 0, 'Shields or numbers?', [g('strider', 1150, 500, 4, 7)], [C('stone', 800, 500, 90)], { budget: 64, shop: ['ant', 'pill', 'strider'] }),
   L('Clear Skies', 1, 'What reaches a glider?', [g('wasp', 1200, 500, 3, 7)], [P('ford', 120, [800, -20], [800, 1020])], { budget: 105, shop: ['ant', 'pill', 'bomb', 'wasp'] }),
-  L('Counterbattery', 2, 'Mortars across the mud, purse in your hand.', [g('snail', 1430, 500, 1, 5, 1), g('ant', 1150, 500, 6, 16)], [C('mud', 850, 500, 160)], { budget: 270, shop: ['ant', 'strider', 'wasp', 'snail', 'bomb'] }),
+  L('Counterbattery', 2, 'Mortars across the mud, purse in your hand.', [g('snail', 1430, 500, 1, 5, 1), g('ant', 1150, 500, 6, 16)], [C('mud', 850, 500, 160)], { budget: 300, shop: ['ant', 'strider', 'wasp', 'snail', 'bomb'] }),
   L('Blade Market', 2, 'Quality against quality.', [g('mantis', 1150, 500, 2, 6)], [C('stone', 800, 300, 70), C('stone', 800, 700, 70)], { budget: 710, shop: ['ant', 'pill', 'bomb', 'spider', 'mantis'] }),
   L('Blank Cheque', 3, 'A heavy purse, and everything on the shelf.', [g('pill', 1050, 500, 2, 16), g('ant', 1150, 500, 5, 22), g('bomb', 1270, 500, 2, 16), g('mantis', 1200, 500, 1, 2)], [C('grass', 760, 500, 130)], { budget: 850, shop: ROSTER }),
 ];
