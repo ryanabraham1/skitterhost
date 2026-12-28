@@ -102,6 +102,7 @@ export const VINE = [
   N('salvage', 'gold1', 'loop', 'Nothing Wasted', 90, 'Lost battles yield 40% more gold.', { flag: 'salvage' }),
   N('zone', 'nest1', 'range', 'Forward Camp', 130, 'Deploy much closer to the enemy.', { flag: 'zone' }),
   N('trail', 'zone', 'trail', 'Marked Roads', 180, 'Squads on a route move 30% faster.', { flag: 'scent' }),
+  N('reserve', 'zone', 'swarm', 'Reserves', 260, 'Troops you leave out can join mid-battle: up to a quarter of your army, from 10 seconds in.', { flag: 'reserve' }, 1),
   N('sun', 'nest2', 'sun', 'Fire Barrage', 150, 'Battle power. ' + POWERS.sun.desc, { power: 'sun' }, 1),
   N('rain', 'sun', 'drop', 'Thunderclap', 300, 'Battle power. ' + POWERS.rain.desc, { power: 'rain' }, 1),
   N('pollen', 'sun', 'heal', 'Field Rations', 340, 'Battle power. ' + POWERS.pollen.desc, { power: 'pollen' }, 1),

@@ -20,7 +20,7 @@ const HALF = 1.5707963;
 export class Sim {
   constructor({ terrain = [], army = [], enemies = [], mods, orders = [], power = 1, limit = 240 }) {
     this.ter = rasterize(terrain); this.mods = mods; this.units = []; this.projs = []; this.zones = []; this.events = []; this.time = 0; this.over = 0; this.power = power; this.limit = limit;
-    this.kills = 0; this.gold = 0; this.counts = [0, 0]; this.start = [0, 0]; this.bosses = []; this.head = new Int32Array(GW * GH); this.tick = 0; this.fallen = {}; this.powerDmg = 0;
+    this.kills = 0; this.gold = 0; this.counts = [0, 0]; this.start = [0, 0]; this.bosses = []; this.head = new Int32Array(GW * GH); this.tick = 0; this.fallen = {}; this.dealt = [{}, {}];
     this.orders = [0, 1, 2, 3].map(i => ({ mode: 'charge', delay: 0, path: [], ...(orders[i] || {}) }));
     this.flow = [new Int16Array(FW * FH), new Int16Array(FW * FH)]; this.dist = new Float32Array(FW * FH);
     for (const a of army) this.add(a.t, 0, a.x, a.y, a.s || 0);
@@ -58,6 +58,7 @@ export class Sim {
     if (u.b.fly && kind !== 'proj' && kind !== 'pure' && src && !src.b.fly && src.t !== 'mantis') amt *= .5;
     if (u.t === 'pill' && u.hp < u.max * .35 && this.flag(u, 'curl')) amt *= .4;
     if (u.vuln > 0) amt *= 1.25;
+    if (src && src.team !== u.team) this.dealt[src.team][src.t] = (this.dealt[src.team][src.t] || 0) + Math.min(amt, u.hp);
     u.hp -= amt; u.hit = 1;
     if (src && src.t === 'pill' && 0) return;
     if (u.t === 'pill' && src && kind !== 'proj' && kind !== 'pure' && this.flag(u, 'thorns')) this.hurt(src, amt * .35, null, 'pure');
